@@ -1,0 +1,18 @@
+libvirt-group:
+    candy:
+        description: |
+            Ensures the `libvirt` group exists before any libvirt package is configured. On
+            Ubuntu 26.04, libvirt-daemon-system's maintainer script adds the libvirt-qemu user
+            to the `libvirt` group before it creates that group, so dpkg logs a `fatal:` line
+            that charly's deploy log gate refuses to ignore; with the group present the install
+            logs none. A candy that installs libvirt composes this one with `require:`, which
+            orders it first, because a candy's distro packages install before its plan steps.
+            Creating the group is idempotent and harmless on Fedora and Arch.
+        plan:
+            - run: ensure the libvirt group exists
+              command: |
+                getent group libvirt >/dev/null 2>&1 || groupadd -r libvirt
+              run_as: root
+              comment: idempotent; the group is what libvirt-daemon-system's postinst expects
+            - check: the libvirt group exists, which is what libvirt-daemon-system's postinst expects
+              command: getent group libvirt
